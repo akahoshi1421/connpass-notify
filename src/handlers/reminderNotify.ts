@@ -45,13 +45,15 @@ export const run = (): void => {
     where: {
       OR: targetDates.map(({ date }) => ({ started_at: { startsWith: date } })),
     },
+    orderBy: { started_at: "asc" },
   });
   if (matched.length === 0) return;
 
   const dateToDays = new Map(targetDates.map(({ date, days }) => [date, days]));
-  const annotated = matched
-    .map((e) => ({ event: e, days: dateToDays.get(e.started_at.slice(0, 10)) ?? 0 }))
-    .sort((a, b) => a.days - b.days);
+  const annotated = matched.map((e) => ({
+    event: e,
+    days: dateToDays.get(e.started_at.slice(0, 10)) ?? 0,
+  }));
 
   const body = annotated
     .map(({ event, days }) =>
