@@ -19,8 +19,17 @@ type ConnpassEventsResponse = {
   events: ConnpassEvent[];
 };
 
+/**
+ * connpass APIへ渡す検索パラメータ。
+ * 同じキーが複数値を持つ場合は `key=v1&key=v2` の形でクエリ化される。
+ */
 export type SearchParams = Record<string, (string | number)[]>;
 
+/**
+ * SearchParams を URL クエリ文字列 (`a=1&b=2&b=3`) に変換する。
+ * @param params キーと値配列のレコード
+ * @returns `&` 区切りのクエリ文字列 (空なら空文字)
+ */
 const buildQuery = (params: SearchParams): string => {
   const parts: string[] = [];
   Object.entries(params).forEach(([key, values]) => {
@@ -29,6 +38,13 @@ const buildQuery = (params: SearchParams): string => {
   return parts.join("&");
 };
 
+/**
+ * connpass API v2 (`/api/v2/events/`) でイベントを検索する。
+ * 認証は `X-API-Key` ヘッダで行う。
+ * @param params 検索パラメータ (keyword / keyword_or / prefecture / order / event_id / count など)
+ * @returns 取得したイベント配列
+ * @throws レスポンスが2xx以外の場合
+ */
 export const searchEvents = (params: SearchParams): ConnpassEvent[] => {
   const query = buildQuery(params);
   const url = query ? `${BASE_URL}?${query}` : BASE_URL;

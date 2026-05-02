@@ -8,6 +8,20 @@ declare const global: {
   sendReminder: () => void;
 };
 
+/**
+ * GAS Web App の POST エントリポイント。LINE Webhook 受信を処理する。
+ * @param e GAS の doPost イベント
+ */
 global.doPost = (e: GoogleAppsScript.Events.DoPost) => handleWebhook(e);
+
+/**
+ * 時間ベーストリガー (3日に1回) から呼び出されるエントリ。
+ * connpass を検索しおすすめイベントを LINE 通知する。
+ */
 global.sendRecommend = () => runRecommend();
+
+/**
+ * 時間ベーストリガー (毎日11時頃) から呼び出されるエントリ。
+ * 登録済みイベントの開催日が当日/1日前/3日前/7日前のものを LINE 通知する。
+ */
 global.sendReminder = () => runReminder();
