@@ -2,14 +2,12 @@ import { run as runRecommend } from "./handlers/recommendNotify";
 import { run as runReminder } from "./handlers/reminderNotify";
 import { handle as handleWebhook } from "./handlers/webhook";
 
-export function doPost(e: GoogleAppsScript.Events.DoPost) {
-  return handleWebhook(e);
-}
+declare const global: {
+  doPost: (e: GoogleAppsScript.Events.DoPost) => GoogleAppsScript.Content.TextOutput;
+  sendRecommend: () => void;
+  sendReminder: () => void;
+};
 
-export function sendRecommend(): void {
-  runRecommend();
-}
-
-export function sendReminder(): void {
-  runReminder();
-}
+global.doPost = (e: GoogleAppsScript.Events.DoPost) => handleWebhook(e);
+global.sendRecommend = () => runRecommend();
+global.sendReminder = () => runReminder();
