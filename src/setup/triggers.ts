@@ -5,7 +5,7 @@ type TriggerSpec = {
 };
 
 const SPECS: TriggerSpec[] = [
-  { functionName: "sendRecommend", intervalDays: 3, atHour: 11 },
+  { functionName: "sendRecommend", intervalDays: 3, atHour: 8 },
   { functionName: "sendReminder", intervalDays: 1, atHour: 11 },
 ];
 
