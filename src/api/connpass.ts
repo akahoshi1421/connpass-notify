@@ -35,7 +35,9 @@ export type SearchParams = Map<string, (string | number)[]>;
 const buildQuery = (params: SearchParams): string => {
   const parts: string[] = [];
   params.forEach((values, key) => {
-    values.forEach((v) => parts.push(`${key}=${encodeURIComponent(String(v))}`));
+    values.forEach((v) =>
+      parts.push(`${key}=${encodeURIComponent(String(v))}`),
+    );
   });
   return parts.join("&");
 };
@@ -54,13 +56,15 @@ export const searchEvents = (params: SearchParams): ConnpassEvent[] => {
     method: "get",
     headers: {
       "X-API-Key": env.connpassApiKey(),
-      "User-Agent": "connpass-notify/1.0",
+      "User-Agent": "connpass-notify/1.0 (akaho1421@gmail.com)",
     },
     muteHttpExceptions: true,
   });
   const code = response.getResponseCode();
   if (code < 200 || code >= 300) {
-    throw new Error(`connpass API error: status=${code}, body=${response.getContentText()}`);
+    throw new Error(
+      `connpass API error: status=${code}, body=${response.getContentText()}`,
+    );
   }
   const json = JSON.parse(response.getContentText()) as ConnpassEventsResponse;
   return json.events;
