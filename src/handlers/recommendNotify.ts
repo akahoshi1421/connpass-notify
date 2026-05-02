@@ -25,9 +25,9 @@ const formatEvent = (e: ConnpassEvent): string => {
 
 /**
  * おすすめ通知のメイン処理。
- * `word_search` の AND/OR キーワードと `other_search` の固定パラメータを
- * まとめて 1 回の connpass API 検索に渡し、`events` シートに既登録の
- * イベントを除外した結果を LINE で送信する。
+ * `word_search` の AND/OR キーワードと `other_search` の固定パラメータ、
+ * および今月/来月/再来月 (ym) を組み合わせて 1 回の connpass API 検索に渡し、
+ * `events` シートに既登録のイベントを除外した結果を LINE で送信する。
  */
 export const run = (): void => {
   const words = gassma.word_search.findMany({});
@@ -45,6 +45,16 @@ export const run = (): void => {
   const orKeywords = words.filter((w) => w.keyword === "OR").map((w) => w.name);
   if (andKeywords.length > 0) params.set("keyword", andKeywords);
   if (orKeywords.length > 0) params.set("keyword_or", orKeywords);
+
+  const today = new Date();
+  const yms = [0, 1, 2].map((offset) =>
+    Utilities.formatDate(
+      new Date(today.getFullYear(), today.getMonth() + offset, 1),
+      "Asia/Tokyo",
+      "yyyyMM",
+    ),
+  );
+  params.set("ym", yms);
 
   const events = searchEvents(params);
   if (events.length === 0) return;
