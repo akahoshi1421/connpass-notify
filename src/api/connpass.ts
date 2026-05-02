@@ -52,7 +52,10 @@ export const searchEvents = (params: SearchParams): ConnpassEvent[] => {
   const url = query ? `${BASE_URL}?${query}` : BASE_URL;
   const response = UrlFetchApp.fetch(url, {
     method: "get",
-    headers: { "X-API-Key": env.connpassApiKey() },
+    headers: {
+      "X-API-Key": env.connpassApiKey(),
+      "User-Agent": "connpass-notify/1.0",
+    },
     muteHttpExceptions: true,
   });
   const code = response.getResponseCode();
