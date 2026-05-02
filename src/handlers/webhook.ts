@@ -40,18 +40,17 @@ const handleRegister = (replyToken: string, eventId: number): void => {
 
 /**
  * 「削除: <ID>」メッセージの処理。`events` シートから該当行を削除し、
- * 結果を reply で返す。未登録の場合はその旨を返す。
+ * 結果を reply で返す。delete の戻り値が null の場合は未登録扱い。
  * @param replyToken Webhook イベントの replyToken
  * @param eventId 削除対象の connpass イベントID
  */
 const handleDelete = (replyToken: string, eventId: number): void => {
-  const existing = gassma.events.findFirst({ where: { id: eventId } });
-  if (!existing) {
+  const deleted = gassma.events.delete({ where: { id: eventId } });
+  if (!deleted) {
     replyText(replyToken, `イベントID ${eventId} は登録されていません`);
     return;
   }
-  gassma.events.delete({ where: { id: eventId } });
-  replyText(replyToken, `削除しました: ${existing.name}`);
+  replyText(replyToken, `削除しました: ${deleted.name}`);
 };
 
 /**
