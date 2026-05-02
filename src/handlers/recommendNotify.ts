@@ -2,8 +2,6 @@ import { gassma } from "../repository/gassma";
 import { searchEvents, type ConnpassEvent, type SearchParams } from "../api/connpass";
 import { pushText } from "../api/line";
 
-const RATE_LIMIT_INTERVAL_MS = 1100;
-
 /**
  * ISO 8601 文字列を JST の `yyyy/MM/dd HH:mm` 形式に整形する。
  * @param iso ISO 8601 形式の日時文字列
@@ -27,40 +25,35 @@ const formatEvent = (e: ConnpassEvent): string => {
 
 /**
  * おすすめ通知のメイン処理。
- * `word_search` シートのキーワードと `other_search` シートの固定パラメータを
- * 組み合わせて connpass API を検索し、`events` シートに既登録のIDを除外した
- * 結果を LINE で送信する。検索間にはレート制限のため約1秒のスリープを挟む。
+ * `word_search` の AND/OR キーワードと `other_search` の固定パラメータを
+ * まとめて 1 回の connpass API 検索に渡し、`events` シートに既登録の
+ * イベントを除外した結果を LINE で送信する。
  */
 export const run = (): void => {
   const words = gassma.word_search.findMany({});
+  if (words.length === 0) return;
+
   const others = gassma.other_search.findMany({});
-
-  const otherParams: SearchParams = {};
+  const params: SearchParams = { count: [100] };
   others.forEach((o) => {
-    if (!otherParams[o.type]) otherParams[o.type] = [];
-    otherParams[o.type].push(o.content);
+    if (!params[o.type]) params[o.type] = [];
+    params[o.type].push(o.content);
   });
 
-  const collected = new Map<number, ConnpassEvent>();
-  words.forEach((w) => {
-    const params: SearchParams = { ...otherParams, count: [100] };
-    if (w.keyword === "AND") params.keyword = [w.name];
-    else params.keyword_or = [w.name];
+  const andKeywords = words.filter((w) => w.keyword === "AND").map((w) => w.name);
+  const orKeywords = words.filter((w) => w.keyword === "OR").map((w) => w.name);
+  if (andKeywords.length > 0) params.keyword = andKeywords;
+  if (orKeywords.length > 0) params.keyword_or = orKeywords;
 
-    const events = searchEvents(params);
-    if (events.length > 0) {
-      const ids = events.map((e) => e.id);
-      const registered = gassma.events.findMany({ where: { id: { in: ids } } });
-      const registeredIds = new Set(registered.map((e) => e.id));
-      events.forEach((e) => {
-        if (!registeredIds.has(e.id)) collected.set(e.id, e);
-      });
-    }
-    Utilities.sleep(RATE_LIMIT_INTERVAL_MS);
-  });
+  const events = searchEvents(params);
+  if (events.length === 0) return;
 
-  if (collected.size === 0) return;
+  const ids = events.map((e) => e.id);
+  const registered = gassma.events.findMany({ where: { id: { in: ids } } });
+  const registeredIds = new Set(registered.map((e) => e.id));
+  const fresh = events.filter((e) => !registeredIds.has(e.id));
+  if (fresh.length === 0) return;
 
-  const body = [...collected.values()].map(formatEvent).join("\n\n");
-  pushText(`おすすめイベント (${collected.size}件)\n\n${body}`);
+  const body = fresh.map(formatEvent).join("\n\n");
+  pushText(`おすすめイベント (${fresh.length}件)\n\n${body}`);
 };
