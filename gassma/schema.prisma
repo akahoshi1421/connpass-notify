@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./src/generated/gassma"
+}
+
+model word_search {
+  id      Int    @id @default(autoincrement())
+  name    String
+  keyword String
+}
+
+model other_search {
+  id      Int    @id @default(autoincrement())
+  type    String
+  content String
+}
+
+model events {
+  id        Int    @id
+  name      String
+  place     String
+  startedAt String @map("開催日時")
+  url       String
+}
