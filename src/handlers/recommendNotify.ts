@@ -1,5 +1,5 @@
 import { gassma } from "../repository/gassma";
-import { searchEvents, type ConnpassEvent, type SearchParams } from "../api/connpass";
+import { searchEvents, type ConnpassEvent } from "../api/connpass";
 import { pushText } from "../api/line";
 
 /**
@@ -34,7 +34,7 @@ export const run = (): void => {
   if (words.length === 0) return;
 
   const others = gassma.other_search.findMany({});
-  const params: SearchParams = new Map();
+  const params = new Map<string, (string | number)[]>();
   others.forEach((o) => {
     const existing = params.get(o.type);
     if (existing) existing.push(o.content);
