@@ -19,29 +19,13 @@ type ConnpassEventsResponse = {
   events: ConnpassEvent[];
 };
 
-export type SearchParams = {
-  event_id?: number[];
-  keyword?: string[];
-  keyword_or?: string[];
-  prefecture?: string[];
-  order?: number;
-  count?: number;
-  start?: number;
-};
+export type SearchParams = Record<string, (string | number)[]>;
 
 const buildQuery = (params: SearchParams): string => {
   const parts: string[] = [];
-  const append = (key: string, values: (string | number)[] | undefined) => {
-    if (!values) return;
-    for (const v of values) parts.push(`${key}=${encodeURIComponent(String(v))}`);
-  };
-  append("event_id", params.event_id);
-  append("keyword", params.keyword);
-  append("keyword_or", params.keyword_or);
-  append("prefecture", params.prefecture);
-  if (params.order !== undefined) parts.push(`order=${params.order}`);
-  if (params.count !== undefined) parts.push(`count=${params.count}`);
-  if (params.start !== undefined) parts.push(`start=${params.start}`);
+  Object.entries(params).forEach(([key, values]) => {
+    values.forEach((v) => parts.push(`${key}=${encodeURIComponent(String(v))}`));
+  });
   return parts.join("&");
 };
 

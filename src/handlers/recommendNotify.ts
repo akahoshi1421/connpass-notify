@@ -1,4 +1,4 @@
-import { db } from "../repository/gassma";
+import { gassma } from "../repository/gassma";
 import { searchEvents, type ConnpassEvent, type SearchParams } from "../api/connpass";
 import { pushText } from "../api/line";
 
@@ -15,30 +15,30 @@ const formatEvent = (e: ConnpassEvent): string => {
 };
 
 export const run = (): void => {
-  const words = db().word_search.findMany({});
-  const others = db().other_search.findMany({});
+  const words = gassma.word_search.findMany({});
+  const others = gassma.other_search.findMany({});
 
-  const prefecture = others.filter((o) => o.type === "prefecture").map((o) => o.content);
-  const orderRow = others.find((o) => o.type === "order");
-  const order = orderRow ? Number(orderRow.content) : undefined;
+  const otherParams: SearchParams = {};
+  others.forEach((o) => {
+    if (!otherParams[o.type]) otherParams[o.type] = [];
+    otherParams[o.type].push(o.content);
+  });
 
-  const registered = db().events.findMany({});
+  const registered = gassma.events.findMany({});
   const registeredIds = new Set(registered.map((e) => e.id));
 
   const collected = new Map<number, ConnpassEvent>();
-  for (const w of words) {
-    const params: SearchParams = { count: 100 };
-    if (prefecture.length > 0) params.prefecture = prefecture;
-    if (order !== undefined) params.order = order;
+  words.forEach((w) => {
+    const params: SearchParams = { ...otherParams, count: [100] };
     if (w.keyword === "AND") params.keyword = [w.name];
     else params.keyword_or = [w.name];
 
     const events = searchEvents(params);
-    for (const e of events) {
+    events.forEach((e) => {
       if (!registeredIds.has(e.id)) collected.set(e.id, e);
-    }
+    });
     Utilities.sleep(RATE_LIMIT_INTERVAL_MS);
-  }
+  });
 
   if (collected.size === 0) return;
 

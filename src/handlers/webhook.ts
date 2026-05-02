@@ -1,4 +1,4 @@
-import { db } from "../repository/gassma";
+import { gassma } from "../repository/gassma";
 import { searchEvents } from "../api/connpass";
 import { replyText } from "../api/line";
 
@@ -12,18 +12,19 @@ const handleRegister = (replyToken: string, eventId: number): void => {
     return;
   }
   const target = events[0];
-  db().events.upsert({
+  const place = [target.address, target.place].filter((v) => v).join(" ");
+  gassma.events.upsert({
     where: { id: target.id },
     create: {
       id: target.id,
       name: target.title,
-      place: [target.address, target.place].filter((v) => v).join(" "),
+      place,
       started_at: target.started_at,
       url: target.url,
     },
     update: {
       name: target.title,
-      place: [target.address, target.place].filter((v) => v).join(" "),
+      place,
       started_at: target.started_at,
       url: target.url,
     },
@@ -32,12 +33,12 @@ const handleRegister = (replyToken: string, eventId: number): void => {
 };
 
 const handleDelete = (replyToken: string, eventId: number): void => {
-  const existing = db().events.findFirst({ where: { id: eventId } });
+  const existing = gassma.events.findFirst({ where: { id: eventId } });
   if (!existing) {
     replyText(replyToken, `イベントID ${eventId} は登録されていません`);
     return;
   }
-  db().events.delete({ where: { id: eventId } });
+  gassma.events.delete({ where: { id: eventId } });
   replyText(replyToken, `削除しました: ${existing.name}`);
 };
 
@@ -65,16 +66,16 @@ type LineWebhookBody = {
 export const handle = (e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Content.TextOutput => {
   try {
     const body = JSON.parse(e.postData.contents) as LineWebhookBody;
-    for (const ev of body.events) {
-      if (ev.type !== "message" || !ev.replyToken) continue;
-      if (ev.message?.type !== "text" || !ev.message.text) continue;
+    body.events.forEach((ev) => {
+      if (ev.type !== "message" || !ev.replyToken) return;
+      if (ev.message?.type !== "text" || !ev.message.text) return;
       try {
         processMessage(ev.replyToken, ev.message.text);
       } catch (err) {
         console.error(String(err));
         replyText(ev.replyToken, "処理に失敗しました");
       }
-    }
+    });
   } catch (err) {
     console.error(String(err));
   }

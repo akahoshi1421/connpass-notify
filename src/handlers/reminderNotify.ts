@@ -1,4 +1,4 @@
-import { db } from "../repository/gassma";
+import { gassma } from "../repository/gassma";
 import { pushText } from "../api/line";
 
 const TARGET_DAYS_BEFORE = new Set([0, 1, 3, 7]);
@@ -21,7 +21,7 @@ const formatStartedAt = (iso: string): string =>
 const labelOf = (days: number): string => (days === 0 ? "当日" : `${days}日前`);
 
 export const run = (): void => {
-  const all = db().events.findMany({});
+  const all = gassma.events.findMany({});
   const targets = all
     .map((e) => ({ event: e, days: daysUntilEvent(e.started_at) }))
     .filter((x) => TARGET_DAYS_BEFORE.has(x.days))
