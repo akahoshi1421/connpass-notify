@@ -11,8 +11,9 @@ model word_search {
 }
 
 model other_search {
-  id      Int    @id @default(autoincrement())
-  type    String
+  id   Int    @id @default(autoincrement())
+  type String
+  /// @gassma.addType number
   content String
 }
 
