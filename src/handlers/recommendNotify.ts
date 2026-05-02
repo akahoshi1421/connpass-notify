@@ -41,9 +41,6 @@ export const run = (): void => {
     otherParams[o.type].push(o.content);
   });
 
-  const registered = gassma.events.findMany({});
-  const registeredIds = new Set(registered.map((e) => e.id));
-
   const collected = new Map<number, ConnpassEvent>();
   words.forEach((w) => {
     const params: SearchParams = { ...otherParams, count: [100] };
@@ -51,9 +48,14 @@ export const run = (): void => {
     else params.keyword_or = [w.name];
 
     const events = searchEvents(params);
-    events.forEach((e) => {
-      if (!registeredIds.has(e.id)) collected.set(e.id, e);
-    });
+    if (events.length > 0) {
+      const ids = events.map((e) => e.id);
+      const registered = gassma.events.findMany({ where: { id: { in: ids } } });
+      const registeredIds = new Set(registered.map((e) => e.id));
+      events.forEach((e) => {
+        if (!registeredIds.has(e.id)) collected.set(e.id, e);
+      });
+    }
     Utilities.sleep(RATE_LIMIT_INTERVAL_MS);
   });
 
