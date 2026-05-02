@@ -40,10 +40,9 @@ export const run = (): void => {
     params[o.type].push(o.content);
   });
 
-  const andKeywords = words.filter((w) => w.keyword === "AND").map((w) => w.name);
-  const orKeywords = words.filter((w) => w.keyword === "OR").map((w) => w.name);
-  if (andKeywords.length > 0) params.keyword = andKeywords;
-  if (orKeywords.length > 0) params.keyword_or = orKeywords;
+  const grouped = Object.groupBy(words, (w) => w.keyword);
+  if (grouped.AND?.length) params.keyword = grouped.AND.map((w) => w.name);
+  if (grouped.OR?.length) params.keyword_or = grouped.OR.map((w) => w.name);
 
   const events = searchEvents(params);
   if (events.length === 0) return;
