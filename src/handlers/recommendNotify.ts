@@ -34,7 +34,7 @@ export const run = (): void => {
   if (words.length === 0) return;
 
   const others = gassma.other_search.findMany({});
-  const params: SearchParams = { count: [100] };
+  const params: SearchParams = {};
   others.forEach((o) => {
     if (!params[o.type]) params[o.type] = [];
     params[o.type].push(o.content);
