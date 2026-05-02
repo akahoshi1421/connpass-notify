@@ -34,16 +34,17 @@ export const run = (): void => {
   if (words.length === 0) return;
 
   const others = gassma.other_search.findMany({});
-  const params: SearchParams = {};
+  const params: SearchParams = new Map();
   others.forEach((o) => {
-    if (!params[o.type]) params[o.type] = [];
-    params[o.type].push(o.content);
+    const existing = params.get(o.type);
+    if (existing) existing.push(o.content);
+    else params.set(o.type, [o.content]);
   });
 
   const andKeywords = words.filter((w) => w.keyword === "AND").map((w) => w.name);
   const orKeywords = words.filter((w) => w.keyword === "OR").map((w) => w.name);
-  if (andKeywords.length > 0) params.keyword = andKeywords;
-  if (orKeywords.length > 0) params.keyword_or = orKeywords;
+  if (andKeywords.length > 0) params.set("keyword", andKeywords);
+  if (orKeywords.length > 0) params.set("keyword_or", orKeywords);
 
   const events = searchEvents(params);
   if (events.length === 0) return;

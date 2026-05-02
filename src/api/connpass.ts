@@ -22,17 +22,19 @@ type ConnpassEventsResponse = {
 /**
  * connpass APIへ渡す検索パラメータ。
  * 同じキーが複数値を持つ場合は `key=v1&key=v2` の形でクエリ化される。
+ * Map を使うことで、ユーザ由来のキー (シートの type 列など) を
+ * 直接オブジェクトプロパティに代入してプロトタイプ汚染するリスクを避ける。
  */
-export type SearchParams = Record<string, (string | number)[]>;
+export type SearchParams = Map<string, (string | number)[]>;
 
 /**
  * SearchParams を URL クエリ文字列 (`a=1&b=2&b=3`) に変換する。
- * @param params キーと値配列のレコード
+ * @param params キーと値配列の Map
  * @returns `&` 区切りのクエリ文字列 (空なら空文字)
  */
 const buildQuery = (params: SearchParams): string => {
   const parts: string[] = [];
-  Object.entries(params).forEach(([key, values]) => {
+  params.forEach((values, key) => {
     values.forEach((v) => parts.push(`${key}=${encodeURIComponent(String(v))}`));
   });
   return parts.join("&");

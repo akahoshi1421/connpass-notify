@@ -12,7 +12,7 @@ const DELETE_PATTERN = /^削除\s*[:：]\s*(\d+)\s*$/;
  * @param eventId 登録対象の connpass イベントID
  */
 const handleRegister = (replyToken: string, eventId: number): void => {
-  const events = searchEvents({ event_id: [eventId] });
+  const events = searchEvents(new Map([["event_id", [eventId]]]));
   if (events.length === 0) {
     replyText(replyToken, `イベントID ${eventId} が見つかりません`);
     return;
