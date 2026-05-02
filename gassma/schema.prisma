@@ -16,9 +16,9 @@ model other_search {
 }
 
 model events {
-  id        Int    @id
-  name      String
-  place     String
-  startedAt String @map("開催日時")
-  url       String
+  id         Int    @id
+  name       String
+  place      String
+  started_at String
+  url        String
 }
