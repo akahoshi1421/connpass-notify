@@ -6,22 +6,23 @@ const TIMEZONE = "Asia/Tokyo";
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 /**
- * 今日 (JST) から N 日後の `yyyy-MM-dd` 文字列を返す。
+ * 今日 (JST) から N 日後の 00:00 JST を JS Date で返す。
  * @param daysFromToday 今日からの日数
- * @returns JST 基準の日付文字列
+ * @returns 該当日の JST 0時を表す Date
  */
-const jstDateStringDaysAhead = (daysFromToday: number): string => {
-  const target = new Date(Date.now() + daysFromToday * DAY_MS);
-  return Utilities.formatDate(target, TIMEZONE, "yyyy-MM-dd");
+const jstMidnight = (daysFromToday: number): Date => {
+  const ms = Date.now() + daysFromToday * DAY_MS;
+  const dateStr = Utilities.formatDate(new Date(ms), TIMEZONE, "yyyy-MM-dd");
+  return new Date(`${dateStr}T00:00:00+09:00`);
 };
 
 /**
- * ISO 8601 文字列を JST の `yyyy/MM/dd HH:mm` 形式に整形する。
- * @param iso ISO 8601 形式の日時文字列
+ * Date を JST の `yyyy/MM/dd HH:mm` 形式に整形する。
+ * @param d Date オブジェクト
  * @returns JST 表記の日時文字列
  */
-const formatStartedAt = (iso: string): string =>
-  Utilities.formatDate(new Date(iso), TIMEZONE, "yyyy/MM/dd HH:mm");
+const formatStartedAt = (d: Date): string =>
+  Utilities.formatDate(d, TIMEZONE, "yyyy/MM/dd HH:mm");
 
 /**
  * 日数差を表示用ラベルに変換する。
@@ -33,26 +34,35 @@ const labelOf = (days: number): string => (days === 0 ? "当日" : `${days}日�
 /**
  * リマインド通知のメイン処理。
  * `events` シートから開催日 (JST) が当日 / 1日前 / 3日前 / 7日前のイベントを
- * `where: { OR: [...] }` で直接絞り込んで取得し、まとめて LINE で送信する。
+ * `where: { OR: [{ started_at: { gte: ..., lt: ... } }, ...] }` で直接絞り込み、
+ * まとめて LINE で送信する。
  */
 export const run = (): void => {
-  const targetDates = TARGET_DAYS_BEFORE.map((d) => ({
+  const targets = TARGET_DAYS_BEFORE.map((d) => ({
     days: d,
-    date: jstDateStringDaysAhead(d),
+    start: jstMidnight(d),
+    end: jstMidnight(d + 1),
   }));
 
   const matched = gassma.events.findMany({
     where: {
-      OR: targetDates.map(({ date }) => ({ started_at: { startsWith: date } })),
+      OR: targets.map(({ start, end }) => ({
+        started_at: { gte: start, lt: end },
+      })),
     },
     orderBy: { started_at: "asc" },
   });
   if (matched.length === 0) return;
 
-  const dateToDays = new Map(targetDates.map(({ date, days }) => [date, days]));
+  const dateToDays = new Map(
+    targets.map(({ start, days }) => [
+      Utilities.formatDate(start, TIMEZONE, "yyyy-MM-dd"),
+      days,
+    ]),
+  );
   const annotated = matched.map((e) => ({
     event: e,
-    days: dateToDays.get(e.started_at.slice(0, 10)) ?? 0,
+    days: dateToDays.get(Utilities.formatDate(e.started_at, TIMEZONE, "yyyy-MM-dd")) ?? 0,
   }));
 
   const body = annotated

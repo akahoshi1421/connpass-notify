@@ -19,19 +19,20 @@ const handleRegister = (replyToken: string, eventId: number): void => {
   }
   const target = events[0];
   const place = [target.address, target.place].filter((v) => v).join(" ");
+  const startedAt = new Date(target.started_at);
   gassma.events.upsert({
     where: { id: target.id },
     create: {
       id: target.id,
       name: target.title,
       place,
-      started_at: target.started_at,
+      started_at: startedAt,
       url: target.url,
     },
     update: {
       name: target.title,
       place,
-      started_at: target.started_at,
+      started_at: startedAt,
       url: target.url,
     },
   });

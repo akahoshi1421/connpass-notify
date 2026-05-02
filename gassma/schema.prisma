@@ -16,9 +16,9 @@ model other_search {
 }
 
 model events {
-  id         Int    @id
+  id         Int      @id
   name       String
   place      String
-  started_at String
+  started_at DateTime
   url        String
 }
