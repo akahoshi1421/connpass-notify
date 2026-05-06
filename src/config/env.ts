@@ -6,7 +6,8 @@
  */
 const get = (key: string): string => {
   const value = PropertiesService.getScriptProperties().getProperty(key);
-  if (!value) throw new Error(`PropertiesService に "${key}" が設定されていません`);
+  if (!value)
+    throw new Error(`PropertiesService に "${key}" が設定されていません`);
   return value;
 };
 
@@ -20,4 +21,6 @@ export const env = {
   lineApiKey: () => get("LINE_API_KEY"),
   /** 通知送信先のLINE userId (`USER_ID`) を返す。 */
   userId: () => get("USER_ID"),
+  /** メールアドレス */
+  email: () => get("HOST_EMAIL"),
 };

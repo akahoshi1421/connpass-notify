@@ -56,7 +56,7 @@ export const searchEvents = (params: SearchParams): ConnpassEvent[] => {
     method: "get",
     headers: {
       "X-API-Key": env.connpassApiKey(),
-      "User-Agent": "connpass-notify/1.0 (akaho1421@gmail.com)",
+      "User-Agent": `connpass-notify/1.0 (${env.email()})`,
     },
     muteHttpExceptions: true,
   });
